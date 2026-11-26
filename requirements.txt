@@ -1,0 +1,43 @@
+# Core API & Validation
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+python-dotenv>=1.0.0
+httpx>=0.27.0
+websockets>=13.0
+
+# Database: PostgreSQL + TimescaleDB + Alembic + Async SQLite fallback
+sqlalchemy>=2.0.35
+asyncpg>=0.29.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.3
+aiosqlite>=0.20.0
+
+# Cache, Queue & Distributed Tasks
+redis>=5.1.0
+celery>=5.4.0
+kombu>=5.4.0
+aio-pika>=9.4.3
+
+# Security & Encryption
+cryptography>=43.0.0
+
+# Trading, Quant & LLM
+alpaca-py>=0.38.0
+pandas>=2.2.0
+numpy>=1.26.0
+google-genai>=0.1.1
+openai>=1.30.0
+anthropic>=0.28.0
+
+# Monitoring & Observability
+prometheus-client>=0.21.0
+sentry-sdk[fastapi]>=2.14.0
+rich>=13.7.0
+
+# Testing & Quality
+pytest>=8.2.0
+pytest-asyncio>=0.24.0
+ruff>=0.6.0
+mypy>=1.11.0

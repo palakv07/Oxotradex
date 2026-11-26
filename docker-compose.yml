@@ -1,0 +1,142 @@
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: oxotradex-timescaledb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oxotradex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oxotradex_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-oxotradex}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oxotradex"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: oxotradex-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: oxotradex-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: oxotradex
+      RABBITMQ_DEFAULT_PASS: oxotradex_pass
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: oxotradex-backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://oxotradex:oxotradex_pass@postgres:5432/oxotradex
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: amqp://oxotradex:oxotradex_pass@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: oxotradex-celery-worker
+    command: ["celery", "-A", "src.worker.celery_app:celery_app", "worker", "--loglevel=info"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://oxotradex:oxotradex_pass@postgres:5432/oxotradex
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: amqp://oxotradex:oxotradex_pass@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      backend:
+        condition: service_started
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: oxotradex-celery-beat
+    command: ["celery", "-A", "src.worker.celery_app:celery_app", "beat", "--loglevel=info"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://oxotradex:oxotradex_pass@postgres:5432/oxotradex
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: amqp://oxotradex:oxotradex_pass@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      celery-worker:
+        condition: service_started
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: oxotradex-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: oxotradex-prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: oxotradex-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-oxotradex_admin}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  redis_data:
+  grafana_data:

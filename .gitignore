@@ -1,0 +1,37 @@
+# Environments & Secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Databases
+*.db
+*.sqlite3
+
+# Rust & Node
+rust_core/target/
+frontend/node_modules/
+frontend/dist/
+
+# Distribution & Build
+build/
+dist/
+*.egg-info/
+
+# Virtual Environments
+venv/
+env/
+ENV/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

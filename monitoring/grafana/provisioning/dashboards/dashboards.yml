@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Oxotradex Dashboards
+    orgId: 1
+    folder: Oxotradex
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
