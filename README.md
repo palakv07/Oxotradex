@@ -1,12 +1,5 @@
 # Oxotradex: Autonomous Options Alpha Platform
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python: 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
-[![Rust: Hot Paths](https://img.shields.io/badge/Rust-PyO3%20Hot%20Paths-orange.svg)](rust_core/)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](src/api/app.py)
-[![React + TypeScript](https://img.shields.io/badge/Frontend-React%20%2B%20TS-61dafb.svg)](frontend/)
-[![PostgreSQL + TimescaleDB](https://img.shields.io/badge/DB-PostgreSQL%20%2B%20TimescaleDB-336791.svg)](alembic/)
-
 > **Oxotradex** is a production-hardened autonomous options trading platform that harvests volatility risk premium ($\Theta$ decay) using defined-risk credit spreads and Iron Condors, governed by an AI decision engine and **8 inviolable deterministic risk gates**.
 
 ---
