@@ -1,5 +1,4 @@
-# Oxotradex: Autonomous Options Alpha Platform
-
+# Oxotradex
 > **Oxotradex** is a production-hardened autonomous options trading platform that harvests volatility risk premium ($\Theta$ decay) using defined-risk credit spreads and Iron Condors, governed by an AI decision engine and **8 inviolable deterministic risk gates**.
 
 ---
