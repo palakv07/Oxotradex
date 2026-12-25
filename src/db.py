@@ -107,17 +107,23 @@ class Database:
                 row.updated_at = now
             session.commit()
 
-    def is_kill_switch_active(self) -> bool:
-        return self.get_state("kill_switch", "0") == "1"
+    def is_kill_switch_active(self, user_id: str = "default") -> bool:
+        # The operator's global switch halts everyone; each user also has their own.
+        keys = {"kill_switch", self._key("kill_switch", user_id)}
+        return any(self.get_state(k, "0") == "1" for k in keys)
 
-    def set_kill_switch(self, active: bool) -> None:
-        self.set_state("kill_switch", "1" if active else "0")
+    @staticmethod
+    def _key(name: str, user_id: str) -> str:
+        return name if user_id == "default" else f"{name}:{user_id}"
 
-    def is_circuit_breaker_halted(self) -> bool:
-        return self.get_state("circuit_breaker_halt", "0") == "1"
+    def set_kill_switch(self, active: bool, user_id: str = "default") -> None:
+        self.set_state(self._key("kill_switch", user_id), "1" if active else "0")
 
-    def set_circuit_breaker_halt(self, halted: bool) -> None:
-        self.set_state("circuit_breaker_halt", "1" if halted else "0")
+    def is_circuit_breaker_halted(self, user_id: str = "default") -> bool:
+        return self.get_state(self._key("circuit_breaker_halt", user_id), "0") == "1"
+
+    def set_circuit_breaker_halt(self, halted: bool, user_id: str = "default") -> None:
+        self.set_state(self._key("circuit_breaker_halt", user_id), "1" if halted else "0")
 
     # --------------------------------------------------------------------------
     # Trades Persistence Methods
@@ -412,6 +418,19 @@ class Database:
             ]
 
     # --------------------------------------------------------------------------
+    def get_user_snapshots(self, user_id: str) -> List[Dict[str, Any]]:
+        """Last equity reading per day for one user."""
+        with self._session() as session:
+            rows = session.scalars(select(EquityTimeseries).where(EquityTimeseries.user_id == user_id)
+                                   .order_by(EquityTimeseries.recorded_at)).all()
+            days = {r.recorded_at.date().isoformat(): r for r in rows}
+            return [{"date": d, "current_equity": r.equity, "daily_pnl": r.daily_pnl} for d, r in days.items()]
+
+    def list_trading_user_ids(self) -> List[str]:
+        with self._session() as session:
+            return list(session.scalars(select(UserConnectionConfig.user_id).join(User, User.id == UserConnectionConfig.user_id)
+                        .where(User.is_active, UserConnectionConfig.encrypted_alpaca_key.is_not(None))))
+
     # Multi-User, Billing & Connection Configuration Methods
     # --------------------------------------------------------------------------
     def create_user(

@@ -10,10 +10,10 @@ from src.api.dependencies import get_cache, get_current_user, get_db, get_event_
 from src.config import Settings, get_settings
 from src.db import Database
 from src.quant_core import RUST_BACKEND_ACTIVE
-from src.security import APIKeyEncryptor
 from src.services.backtest import OptionsBacktester
 from src.services.cache import CacheService
 from src.services.messaging import EventBus
+from src.services.user_settings import settings_for_user
 from src.worker.tasks import execute_scan_cycle_sync, run_scan_cycle_task
 
 router = APIRouter(prefix="/api/v1", tags=["trading"])
@@ -36,11 +36,7 @@ class BacktestRequest(BaseModel):
 
 
 def _client_for_user(user_id: str, db: Database, settings: Settings) -> AlpacaClient:
-    cfg = db.get_user_config(user_id)
-    encryptor = APIKeyEncryptor(settings=settings)
-    api_key = encryptor.decrypt(cfg["encrypted_alpaca_key"]) if cfg.get("encrypted_alpaca_key") else None
-    secret_key = encryptor.decrypt(cfg["encrypted_alpaca_secret"]) if cfg.get("encrypted_alpaca_secret") else None
-    return AlpacaClient(settings=settings, api_key=api_key, secret_key=secret_key)
+    return AlpacaClient(settings=settings_for_user(settings, db, user_id))
 
 
 @router.get("/portfolio")
@@ -50,6 +46,7 @@ def get_portfolio_summary(
     cache: CacheService = Depends(get_cache),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
+    settings = settings_for_user(settings, db, current_user["id"])
     cache_key = f"portfolio:{current_user['id']}"
     cached = cache.get_json(cache_key)
     if cached:
@@ -57,10 +54,10 @@ def get_portfolio_summary(
 
     client = _client_for_user(current_user["id"], db, settings)
     acct = client.get_account_info()
-    open_trades = db.get_open_trades()
-    all_trades = db.get_all_trades(limit=50)
+    open_trades = db.get_open_trades(user_id=current_user["id"])
+    all_trades = db.get_all_trades(limit=500, user_id=current_user["id"])
     closed_trades = [t for t in all_trades if t["status"] == "CLOSED"]
-    snapshots = db.get_all_snapshots()
+    snapshots = db.get_user_snapshots(current_user["id"])
     target_equity = settings.TARGET_STARTING_EQUITY
     circuit_limit = target_equity * settings.DAILY_LOSS_CIRCUIT_BREAKER_PCT
     daily_pnl = float(acct["daily_pnl"])
@@ -69,8 +66,8 @@ def get_portfolio_summary(
         "account": acct,
         "open_positions_count": len(open_trades),
         "max_concurrent_positions": settings.MAX_CONCURRENT_POSITIONS,
-        "kill_switch_active": db.is_kill_switch_active(),
-        "circuit_breaker_tripped": daily_pnl <= -circuit_limit or db.is_circuit_breaker_halted(),
+        "kill_switch_active": db.is_kill_switch_active(current_user["id"]),
+        "circuit_breaker_tripped": daily_pnl <= -circuit_limit or db.is_circuit_breaker_halted(current_user["id"]),
         "circuit_breaker_limit": circuit_limit,
         "closed_trades_count": len(closed_trades),
         "snapshots": snapshots,
@@ -93,8 +90,8 @@ def get_positions(
     current_user: Dict[str, Any] = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> Dict[str, Any]:
-    open_trades = db.get_open_trades()
-    all_trades = db.get_all_trades(limit=50)
+    open_trades = db.get_open_trades(user_id=current_user["id"])
+    all_trades = db.get_all_trades(limit=500, user_id=current_user["id"])
     closed_trades = [t for t in all_trades if t["status"] == "CLOSED"]
     return {"open": open_trades, "closed": closed_trades}
 
@@ -105,7 +102,7 @@ def get_decisions(
     current_user: Dict[str, Any] = Depends(get_current_user),
     db: Database = Depends(get_db),
 ) -> Dict[str, Any]:
-    rows = db.get_recent_decisions(limit=limit)
+    rows = db.get_recent_decisions(limit=min(limit, 100), user_id=current_user["id"])
     for r in rows:
         try:
             r["gates"] = json.loads(r.get("risk_gate_results") or "[]")
@@ -120,9 +117,10 @@ def get_risk_gates(
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
+    settings = settings_for_user(settings, db, current_user["id"])
     return {
-        "kill_switch_active": db.is_kill_switch_active(),
-        "circuit_breaker_halted": db.is_circuit_breaker_halted(),
+        "kill_switch_active": db.is_kill_switch_active(current_user["id"]),
+        "circuit_breaker_halted": db.is_circuit_breaker_halted(current_user["id"]),
         "rules": [
             {"gate": "Gate 1: Kill-Switch", "rule": "Global emergency halt", "limit": "Inactive"},
             {"gate": "Gate 2: Daily Circuit Breaker", "rule": "Max daily loss", "limit": f"-{settings.DAILY_LOSS_CIRCUIT_BREAKER_PCT*100:.1f}%"},
@@ -144,10 +142,10 @@ def toggle_kill_switch(
     cache: CacheService = Depends(get_cache),
     bus: EventBus = Depends(get_event_bus),
 ) -> Dict[str, Any]:
-    db.set_kill_switch(body.active)
+    db.set_kill_switch(body.active, current_user["id"])
     cache.set_json(f"portfolio:{current_user['id']}", None, ttl_seconds=1)
     bus.publish_event("risk.kill_switch", {"active": body.active, "user_id": current_user["id"]})
-    return {"kill_switch_active": db.is_kill_switch_active()}
+    return {"kill_switch_active": db.is_kill_switch_active(current_user["id"])}
 
 
 @router.post("/scan")
