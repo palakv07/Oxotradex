@@ -36,11 +36,10 @@
 3. **Or run locally without Docker:**
    ```bash
    pip install -r requirements.txt
-   uvicorn src.api.app:app --reload --port 8000
-   ```
-   ```bash
    cd frontend && npm install && npm run dev
    ```
+   The frontend dev command starts both the FastAPI backend and Vite. The backend
+   uses `127.0.0.1:8000`; Vite proxies API and WebSocket requests to that address.
 
 4. **Account & Software Connection Steps:**
    See the complete step-by-step guide in [docs/SETUP_AND_CONNECTIONS.md](docs/SETUP_AND_CONNECTIONS.md).
