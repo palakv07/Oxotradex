@@ -19,8 +19,10 @@ class PositionManager:
         self,
         alpaca_client: AlpacaClient,
         db: Database,
-        settings: Optional[Settings] = None
+        settings: Optional[Settings] = None,
+        user_id: str = "default",
     ):
+        self.user_id = user_id
         self.client = alpaca_client
         self.db = db
         self.settings = settings or get_settings()
@@ -31,7 +33,7 @@ class PositionManager:
         Returns:
             List of evaluated position summaries with real-time status.
         """
-        open_trades = self.db.get_open_trades()
+        open_trades = self.db.get_open_trades(user_id=self.user_id)
         if not open_trades:
             log_info("No open spread positions to evaluate.")
             return []

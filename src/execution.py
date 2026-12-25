@@ -37,8 +37,8 @@ class ExecutionEngine:
         """Intercept candidate trade, evaluate deterministic risk gates, size position, and execute."""
         equity = float(account_info.get("equity", self.settings.TARGET_STARTING_EQUITY))
         daily_pnl = float(account_info.get("daily_pnl", 0.0))
-        kill_switch = self.db.is_kill_switch_active()
-        circuit_tripped = self.db.is_circuit_breaker_halted()
+        kill_switch = self.db.is_kill_switch_active(user_id)
+        circuit_tripped = self.db.is_circuit_breaker_halted(user_id)
 
         log_info(f"Evaluating Risk Gates for candidate: {candidate.get('symbol')} {candidate.get('strategy_type')}")
 

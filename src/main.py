@@ -23,7 +23,7 @@ from src.observability import (
 )
 from src.position_manager import PositionManager
 from src.risk import RiskEngine
-from src.security import APIKeyEncryptor
+from src.services.user_settings import settings_for_user
 from src.strategy import StrategyEngine
 
 
@@ -49,22 +49,13 @@ class AutonomousAgent:
 
         self.db = db or Database(database_url=self.settings.DATABASE_URL)
 
-        # Resolve per-user encrypted API keys if running for an authenticated user
-        alpaca_key = None
-        alpaca_secret = None
-        if user_id != "default":
-            user_cfg = self.db.get_user_config(user_id)
-            encryptor = APIKeyEncryptor(settings=self.settings)
-            if user_cfg.get("encrypted_alpaca_key"):
-                alpaca_key = encryptor.decrypt(user_cfg["encrypted_alpaca_key"])
-            if user_cfg.get("encrypted_alpaca_secret"):
-                alpaca_secret = encryptor.decrypt(user_cfg["encrypted_alpaca_secret"])
+        self.settings = settings_for_user(self.settings, self.db, user_id)
 
-        self.client = AlpacaClient(self.settings, api_key=alpaca_key, secret_key=alpaca_secret)
+        self.client = AlpacaClient(self.settings)
         self.risk = RiskEngine(self.settings)
         self.strategy = StrategyEngine(self.client, self.settings)
         self.llm = LLMDecisionEngine(self.settings)
-        self.pos_manager = PositionManager(self.client, self.db, self.settings)
+        self.pos_manager = PositionManager(self.client, self.db, self.settings, user_id=user_id)
         self.execution = ExecutionEngine(self.client, self.risk, self.db, self.settings)
 
     def run_cycle(self) -> bool:
@@ -72,7 +63,7 @@ class AutonomousAgent:
         cycle_start = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         log_info(f"--- Starting Oxotradex Scan Cycle at {cycle_start} ---")
 
-        kill_active = self.db.is_kill_switch_active()
+        kill_active = self.db.is_kill_switch_active(self.user_id)
         KILL_SWITCH_GAUGE.set(1.0 if kill_active else 0.0)
         if kill_active:
             log_warning("EMERGENCY KILL-SWITCH IS ENGAGED. Autonomous loop will not execute trades.")
@@ -92,7 +83,7 @@ class AutonomousAgent:
             f"Daily PnL: ${daily_pnl:+,.2f} ({daily_pnl_pct*100:+.2f}%)"
         )
 
-        open_trades = self.db.get_open_trades(user_id=self.user_id if self.user_id != "default" else None)
+        open_trades = self.db.get_open_trades(user_id=self.user_id)
         open_count = len(open_trades)
         OPEN_POSITIONS_GAUGE.set(open_count)
 
@@ -109,7 +100,7 @@ class AutonomousAgent:
         )
 
         if circuit_tripped:
-            self.db.set_circuit_breaker_halt(True)
+            self.db.set_circuit_breaker_halt(True, self.user_id)
             log_error(
                 f"DAILY CIRCUIT BREAKER TRIPPED! Daily loss -${abs(daily_pnl):,.2f} exceeds "
                 f"limit of -${max_daily_loss:,.2f} (-2.5%). Halting new entries for today."
@@ -117,11 +108,11 @@ class AutonomousAgent:
             self.pos_manager.evaluate_open_positions()
             return False
         else:
-            self.db.set_circuit_breaker_halt(False)
+            self.db.set_circuit_breaker_halt(False, self.user_id)
 
         self.pos_manager.evaluate_open_positions()
 
-        open_trades = self.db.get_open_trades(user_id=self.user_id if self.user_id != "default" else None)
+        open_trades = self.db.get_open_trades(user_id=self.user_id)
         open_count = len(open_trades)
         OPEN_POSITIONS_GAUGE.set(open_count)
 

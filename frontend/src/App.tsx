@@ -11,12 +11,10 @@ import {
   Wifi
 } from 'lucide-react'
 import { api, createWebSocketUrl, setToken } from './api/client'
+import { Analytics } from './components/Analytics'
 import { AuthView } from './components/AuthView'
-import { PortfolioPieChart } from './components/PortfolioPieChart'
 import { DarkModeToggle } from './components/DarkModeToggle'
 // Future placeholders
-import { GreeksDashboard } from './components/GreeksDashboard'
-import { TradePerformanceTable } from './components/TradePerformanceTable'
 import { BacktestPanel } from './components/BacktestPanel'
 import { ConnectionsModal } from './components/ConnectionsModal'
 import type { DecisionRecord, PortfolioResponse, TradeRecord, UserProfile } from './types'
@@ -168,22 +166,6 @@ export function App() {
             </button>
           </div>
         </div>
-        {/* Portfolio Allocation Pie Chart */}
-        <PortfolioPieChart data={[
-          { name: 'SPY', value: 40 },
-          { name: 'QQQ', value: 30 },
-          { name: 'IWM', value: 20 },
-          { name: 'Cash', value: 10 },
-        ]} />
-        {/* Greeks Exposure Dashboard */}
-        <GreeksDashboard />
-        {/* Trade Performance Table */}
-        <TradePerformanceTable trades={closedTrades.map(t => ({
-          date: t.exit_time?.split('T')[0] ?? '',
-          symbol: t.symbol,
-          pnl: t.realized_pnl ?? 0,
-          pnl_pct: (t.realized_pnl ?? 0) / (t.entry_credit * t.contracts) * 100,
-        }))} />
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
@@ -247,22 +229,6 @@ export function App() {
             </div>
           </div>
         </div>
-        {/* Portfolio Allocation Pie Chart */}
-        <PortfolioPieChart data={[
-          { name: 'SPY', value: 40 },
-          { name: 'QQQ', value: 30 },
-          { name: 'IWM', value: 20 },
-          { name: 'Cash', value: 10 },
-        ]} />
-        {/* Greeks Exposure Dashboard */}
-        <GreeksDashboard />
-        {/* Trade Performance Table */}
-        <TradePerformanceTable trades={closedTrades.map(t => ({
-          date: t.exit_time?.split('T')[0] ?? '',
-          symbol: t.symbol,
-          pnl: t.realized_pnl ?? 0,
-          pnl_pct: (t.realized_pnl ?? 0) / (t.entry_credit * t.contracts) * 100,
-        }))} />
 
         {/* Open Spread Positions */}
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
@@ -351,22 +317,7 @@ export function App() {
             )}
           </div>
         </div>
-        {/* Portfolio Allocation Pie Chart */}
-        <PortfolioPieChart data={[
-          { name: 'SPY', value: 40 },
-          { name: 'QQQ', value: 30 },
-          { name: 'IWM', value: 20 },
-          { name: 'Cash', value: 10 },
-        ]} />
-        {/* Greeks Exposure Dashboard */}
-        <GreeksDashboard />
-        {/* Trade Performance Table */}
-        <TradePerformanceTable trades={closedTrades.map(t => ({
-          date: t.exit_time?.split('T')[0] ?? '',
-          symbol: t.symbol,
-          pnl: t.realized_pnl ?? 0,
-          pnl_pct: (t.realized_pnl ?? 0) / (t.entry_credit * t.contracts) * 100,
-        }))} />
+        <Analytics snapshots={portfolio?.snapshots ?? []} closed={closedTrades} />
       </main>
 
       <ConnectionsModal open={showConnections} onClose={() => setShowConnections(false)} onSaved={loadDashboard} />
