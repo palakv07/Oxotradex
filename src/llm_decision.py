@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 from src.config import Settings, get_settings
-from src.logger import log_info, log_warning, log_error
+from src.logger import log_warning
 
 
 class TradeActionProposal(BaseModel):

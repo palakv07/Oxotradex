@@ -1,6 +1,5 @@
 import React from 'react'
 
-import React from 'react'
 
 export const TradePerformanceTable: React.FC<{trades: any[]}> = ({trades}) => {
   const exportCSV = () => {

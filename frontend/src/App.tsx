@@ -14,7 +14,6 @@ import { api, createWebSocketUrl, setToken } from './api/client'
 import { AuthView } from './components/AuthView'
 import { PortfolioPieChart } from './components/PortfolioPieChart'
 import { DarkModeToggle } from './components/DarkModeToggle'
-import { RiskMetricsChart } from './components/RiskMetricsChart'
 // Future placeholders
 import { GreeksDashboard } from './components/GreeksDashboard'
 import { TradePerformanceTable } from './components/TradePerformanceTable'
@@ -178,12 +177,6 @@ export function App() {
         ]} />
         {/* Greeks Exposure Dashboard */}
         <GreeksDashboard />
-        {/* Risk Metrics Visualization */}
-        <RiskMetricsChart data={[
-          { name: 'VaR', value: portfolio?.risk_metrics?.var ?? 0 },
-          { name: 'Sharpe', value: portfolio?.risk_metrics?.sharpe ?? 0 },
-          { name: 'Max DD', value: portfolio?.risk_metrics?.max_drawdown ?? 0 },
-        ]} />
         {/* Trade Performance Table */}
         <TradePerformanceTable trades={closedTrades.map(t => ({
           date: t.exit_time?.split('T')[0] ?? '',
@@ -263,12 +256,6 @@ export function App() {
         ]} />
         {/* Greeks Exposure Dashboard */}
         <GreeksDashboard />
-        {/* Risk Metrics Visualization */}
-        <RiskMetricsChart data={[
-          { name: 'VaR', value: portfolio?.risk_metrics?.var ?? 0 },
-          { name: 'Sharpe', value: portfolio?.risk_metrics?.sharpe ?? 0 },
-          { name: 'Max DD', value: portfolio?.risk_metrics?.max_drawdown ?? 0 },
-        ]} />
         {/* Trade Performance Table */}
         <TradePerformanceTable trades={closedTrades.map(t => ({
           date: t.exit_time?.split('T')[0] ?? '',
@@ -373,12 +360,6 @@ export function App() {
         ]} />
         {/* Greeks Exposure Dashboard */}
         <GreeksDashboard />
-        {/* Risk Metrics Visualization */}
-        <RiskMetricsChart data={[
-          { name: 'VaR', value: portfolio?.risk_metrics?.var ?? 0 },
-          { name: 'Sharpe', value: portfolio?.risk_metrics?.sharpe ?? 0 },
-          { name: 'Max DD', value: portfolio?.risk_metrics?.max_drawdown ?? 0 },
-        ]} />
         {/* Trade Performance Table */}
         <TradePerformanceTable trades={closedTrades.map(t => ({
           date: t.exit_time?.split('T')[0] ?? '',

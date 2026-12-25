@@ -8,7 +8,7 @@ any object that implements the same minimal interface (useful for tests).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from src.models.user_config import UserConfig
 

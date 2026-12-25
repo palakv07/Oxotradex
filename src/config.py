@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     )
 
     # --------------------------------------------------------------------------
+    ALLOW_REGISTRATION: bool = Field(default=True, description="Allow new sign-ups")
+    REQUIRE_DATABASE: bool = Field(default=False, description="Fail instead of falling back to SQLite")
+
     # Database (PostgreSQL + TimescaleDB, with SQLite local fallback)
     # --------------------------------------------------------------------------
     DATABASE_URL: str = Field(

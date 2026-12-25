@@ -5,7 +5,6 @@ that mimic live broker behavior while keeping the code side‑effect free. It is
 used by the execution engine when ``settings.PAPER`` is ``True``.
 """
 
-import asyncio
 from datetime import datetime
 from typing import Any, Dict
 

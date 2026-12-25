@@ -3,10 +3,12 @@
 import asyncio
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Set
 
 from fastapi import FastAPI, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from src.api.dependencies import get_db
 from src.api.routes.auth import router as auth_router
@@ -85,23 +87,19 @@ def create_app() -> FastAPI:
     async def ws_stream(websocket: WebSocket):
         await websocket.accept()
         active_connections.add(websocket)
-        db = get_db()
         try:
             while True:
-                open_trades = db.get_open_trades()
-                snapshot = db.get_latest_daily_snapshot()
-                await websocket.send_json({
-                    "type": "PORTFOLIO_HEARTBEAT",
-                    "kill_switch_active": db.is_kill_switch_active(),
-                    "circuit_breaker_halted": db.is_circuit_breaker_halted(),
-                    "open_positions_count": len(open_trades),
-                    "latest_snapshot": snapshot,
-                })
+                # Unauthenticated socket: send only a refresh tick, never account data.
+                await websocket.send_json({"type": "PORTFOLIO_HEARTBEAT"})
                 await asyncio.sleep(5)
         except WebSocketDisconnect:
             active_connections.discard(websocket)
         except Exception:
             active_connections.discard(websocket)
+
+    static = Path(__file__).resolve().parents[2] / "static"
+    if static.is_dir():  # built React app (production image)
+        app.mount("/", StaticFiles(directory=static, html=True), name="ui")
 
     return app
 

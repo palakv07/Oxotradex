@@ -3,7 +3,7 @@ from tensorflow.keras import layers, models
 
 class OptionsPricePredictor:
     """LSTM model for predicting option price dynamics.
-    
+
     The model expects input shape (time_steps, feature_dim) where
     * ``time_steps`` – e.g., 60 days of historical data
     * ``feature_dim`` – e.g., 10 engineered features (price, greeks, iv, etc.)
@@ -21,7 +21,7 @@ class OptionsPricePredictor:
 
     def train(self, X, y, epochs=20, batch_size=32, validation_split=0.2):
         """Train the LSTM model on supplied data.
-        
+
         * ``X`` – ndarray of shape (samples, 60, 10)
         * ``y`` – target price series (samples,)
         """

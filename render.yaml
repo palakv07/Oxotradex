@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: oxotradex
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REQUIRE_DATABASE
+        value: "true"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_MASTER_KEY
+        generateValue: true
+      - key: ALLOW_REGISTRATION
+        value: "true"
+      - key: PAPER
+        value: "true"
+      - key: DRY_RUN
+        value: "true"
+      - key: MESSAGE_BROKER_TYPE
+        value: memory

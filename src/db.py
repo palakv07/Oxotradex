@@ -55,6 +55,8 @@ class Database:
             self.SessionLocal = sessionmaker(bind=self.engine, autoflush=False, autocommit=False, expire_on_commit=False)
             self._init_db()
         except Exception:
+            if get_settings().REQUIRE_DATABASE:
+                raise
             # Fall back to local SQLite when the configured backend (e.g. Postgres) is unavailable.
             self.db_url = f"sqlite:///./{settings.DB_PATH}"
             connect_args = {"check_same_thread": False}

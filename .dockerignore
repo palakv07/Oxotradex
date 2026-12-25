@@ -1,0 +1,6 @@
+.git
+.env
+*.db
+**/node_modules
+frontend/dist
+rust_core/target

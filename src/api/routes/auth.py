@@ -47,6 +47,8 @@ def register(
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
+    if not settings.ALLOW_REGISTRATION:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration is closed")
     if db.get_user_by_email(body.email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     user = db.create_user(

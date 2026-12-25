@@ -10,7 +10,7 @@ from src.worker.celery_app import celery_app
 
 def execute_scan_cycle_sync(dry_run: Optional[bool] = None, user_id: str = "default") -> Dict[str, Any]:
     """Run one autonomous trading cycle synchronously (used by Celery worker or direct API fallback)."""
-    settings = get_settings()
+    settings = get_settings().model_copy()  # never mutate the shared singleton
     if dry_run is not None:
         settings.DRY_RUN = dry_run
     agent = AutonomousAgent(settings=settings, dry_run=settings.DRY_RUN, user_id=user_id)
